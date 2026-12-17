@@ -44,7 +44,6 @@ import {
   loadHiringProfile
 } from './services/hiringProfile';
 
-// Navigation
 const nav = [
   ['/app', 'Dashboard', LayoutDashboard],
   ['/app/countries', 'Global Hiring', Globe2],
@@ -57,7 +56,6 @@ const nav = [
   ['/app/legal-documents', 'Legal Documents', BookOpen]
 ] as const;
 
-// Main application shell
 function Shell() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -74,7 +72,7 @@ function Shell() {
     setProfile(newProfile);
   };
 
-  // Demo logout: return to landing page
+  // Demo exit
   const logout = () => {
     navigate('/');
   };
@@ -136,7 +134,7 @@ function Shell() {
 
         </nav>
 
-        {/* LOGOUT */}
+        {/* EXIT DEMO */}
         <div className="absolute bottom-5 left-5 right-5">
 
           <button
@@ -151,7 +149,7 @@ function Shell() {
 
       </aside>
 
-      {/* MAIN */}
+      {/* MAIN CONTENT */}
       <main className="md:ml-64 flex-1">
 
         {/* HEADER */}
@@ -174,10 +172,9 @@ function Shell() {
 
         </header>
 
-        {/* CONTENT */}
+        {/* PAGE CONTENT */}
         <div className="relative min-h-[calc(100vh-73px)] p-4 md:p-8">
 
-          {/* WORKSPACE CONTENT */}
           <div
             className={
               locked
@@ -246,7 +243,7 @@ function Shell() {
 
           </div>
 
-          {/* HIRING SETUP LOCK */}
+          {/* HIRING SETUP OVERLAY */}
           {locked && (
 
             <div className="absolute inset-0 z-30 bg-slate-950/25 backdrop-blur-[2px] overflow-y-auto">
@@ -301,32 +298,31 @@ function Shell() {
   );
 }
 
-// Application routes
 export default function App() {
 
   return (
 
     <Routes>
 
-      {/* LANDING */}
+      {/* LANDING PAGE */}
       <Route
         path="/"
         element={<Landing />}
       />
 
-      {/* LOGIN - retained for normal navigation */}
+      {/* LOGIN PAGE - RETAINED */}
       <Route
         path="/login"
         element={<Login />}
       />
 
-      {/* REGISTER */}
+      {/* REGISTER PAGE - RETAINED */}
       <Route
         path="/register"
         element={<Register />}
       />
 
-      {/* DEMO ACCESS: NO LOGIN REQUIRED */}
+      {/* DIRECT ACCESS - LOGIN BYPASSED */}
       <Route
         path="/app/*"
         element={<Shell />}
