@@ -1,4 +1,13 @@
-import { Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
+
+import {
+  Routes,
+  Route,
+  Navigate,
+  Link,
+  useLocation,
+  useNavigate
+} from 'react-router-dom';
+
 import {
   Globe2,
   LayoutDashboard,
@@ -13,7 +22,8 @@ import {
   ClipboardEdit,
   BookOpen
 } from 'lucide-react';
-import { ReactNode, useEffect, useState } from 'react';
+
+import { useState } from 'react';
 
 import Dashboard from './pages/Dashboard';
 import Countries from './pages/Countries';
@@ -34,6 +44,7 @@ import {
   loadHiringProfile
 } from './services/hiringProfile';
 
+// Navigation
 const nav = [
   ['/app', 'Dashboard', LayoutDashboard],
   ['/app/countries', 'Global Hiring', Globe2],
@@ -46,36 +57,26 @@ const nav = [
   ['/app/legal-documents', 'Legal Documents', BookOpen]
 ] as const;
 
-function Protected({ children }: { children: ReactNode }) {
-  return localStorage.getItem('token')
-    ? children
-    : <Navigate to="/login" replace />;
-}
-
+// Main application shell
 function Shell() {
   const navigate = useNavigate();
   const location = useLocation();
 
   const [menu, setMenu] = useState(false);
+
   const [profile, setProfile] = useState<HiringProfile | null>(
     loadHiringProfile()
   );
 
   const locked = profile === null;
 
-  useEffect(() => {
-    if (!localStorage.getItem('token')) {
-      navigate('/login', { replace: true });
-    }
-  }, [navigate]);
-
   const handleComplete = (newProfile: HiringProfile) => {
     setProfile(newProfile);
   };
 
+  // Demo logout: return to landing page
   const logout = () => {
-    localStorage.removeItem('token');
-    navigate('/login');
+    navigate('/');
   };
 
   return (
@@ -83,7 +84,9 @@ function Shell() {
 
       {/* SIDEBAR */}
       <aside
-        className={`${menu ? 'block' : 'hidden'} md:block w-64 bg-white border-r fixed h-full z-40`}
+        className={`${
+          menu ? 'block' : 'hidden'
+        } md:block w-64 bg-white border-r fixed h-full z-40`}
       >
 
         <div className="p-6 text-xl font-extrabold text-brand">
@@ -104,6 +107,7 @@ function Shell() {
                   if (locked && !isSetup) {
                     e.preventDefault();
                   }
+
                   setMenu(false);
                 }}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl ${
@@ -132,6 +136,7 @@ function Shell() {
 
         </nav>
 
+        {/* LOGOUT */}
         <div className="absolute bottom-5 left-5 right-5">
 
           <button
@@ -139,7 +144,7 @@ function Shell() {
             className="w-full flex gap-2 items-center px-4 py-3 text-slate-500"
           >
             <LogOut size={18} />
-            Logout
+            Exit Demo
           </button>
 
         </div>
@@ -149,6 +154,7 @@ function Shell() {
       {/* MAIN */}
       <main className="md:ml-64 flex-1">
 
+        {/* HEADER */}
         <header className="sticky top-0 z-20 bg-white/85 backdrop-blur border-b px-4 md:px-8 py-4 flex items-center gap-4">
 
           <button
@@ -168,9 +174,10 @@ function Shell() {
 
         </header>
 
+        {/* CONTENT */}
         <div className="relative min-h-[calc(100vh-73px)] p-4 md:p-8">
 
-          {/* LOCKED BACKGROUND */}
+          {/* WORKSPACE CONTENT */}
           <div
             className={
               locked
@@ -239,7 +246,7 @@ function Shell() {
 
           </div>
 
-          {/* LOCK OVERLAY */}
+          {/* HIRING SETUP LOCK */}
           {locked && (
 
             <div className="absolute inset-0 z-30 bg-slate-950/25 backdrop-blur-[2px] overflow-y-auto">
@@ -294,36 +301,38 @@ function Shell() {
   );
 }
 
+// Application routes
 export default function App() {
 
   return (
 
     <Routes>
 
+      {/* LANDING */}
       <Route
         path="/"
         element={<Landing />}
       />
 
+      {/* LOGIN - retained for normal navigation */}
       <Route
         path="/login"
         element={<Login />}
       />
 
+      {/* REGISTER */}
       <Route
         path="/register"
         element={<Register />}
       />
 
+      {/* DEMO ACCESS: NO LOGIN REQUIRED */}
       <Route
         path="/app/*"
-        element={
-          <Protected>
-            <Shell />
-          </Protected>
-        }
+        element={<Shell />}
       />
 
+      {/* FALLBACK */}
       <Route
         path="*"
         element={<Navigate to="/" replace />}
