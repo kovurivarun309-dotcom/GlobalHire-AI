@@ -1,13 +1,4 @@
-
-import {
-  Routes,
-  Route,
-  Navigate,
-  Link,
-  useLocation,
-  useNavigate
-} from 'react-router-dom';
-
+import { Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Globe2,
   LayoutDashboard,
@@ -18,11 +9,11 @@ import {
   FileText,
   LogOut,
   Menu,
+  LockKeyhole,
   ClipboardEdit,
   BookOpen
 } from 'lucide-react';
-
-import { useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 
 import Dashboard from './pages/Dashboard';
 import Countries from './pages/Countries';
@@ -38,6 +29,11 @@ import Reports from './pages/Reports';
 import HiringSetup from './pages/HiringSetup';
 import LegalDocuments from './pages/LegalDocuments';
 
+import {
+  HiringProfile,
+  loadHiringProfile
+} from './services/hiringProfile';
+
 const nav = [
   ['/app', 'Dashboard', LayoutDashboard],
   ['/app/countries', 'Global Hiring', Globe2],
@@ -50,14 +46,36 @@ const nav = [
   ['/app/legal-documents', 'Legal Documents', BookOpen]
 ] as const;
 
+function Protected({ children }: { children: ReactNode }) {
+  return localStorage.getItem('token')
+    ? children
+    : <Navigate to="/login" replace />;
+}
+
 function Shell() {
   const navigate = useNavigate();
   const location = useLocation();
 
   const [menu, setMenu] = useState(false);
+  const [profile, setProfile] = useState<HiringProfile | null>(
+    loadHiringProfile()
+  );
+
+  const locked = profile === null;
+
+  useEffect(() => {
+    if (!localStorage.getItem('token')) {
+      navigate('/login', { replace: true });
+    }
+  }, [navigate]);
+
+  const handleComplete = (newProfile: HiringProfile) => {
+    setProfile(newProfile);
+  };
 
   const logout = () => {
-    navigate('/');
+    localStorage.removeItem('token');
+    navigate('/login');
   };
 
   return (
@@ -65,9 +83,7 @@ function Shell() {
 
       {/* SIDEBAR */}
       <aside
-        className={`${
-          menu ? 'block' : 'hidden'
-        } md:block w-64 bg-white border-r fixed h-full z-40`}
+        className={`${menu ? 'block' : 'hidden'} md:block w-64 bg-white border-r fixed h-full z-40`}
       >
 
         <div className="p-6 text-xl font-extrabold text-brand">
@@ -76,23 +92,43 @@ function Shell() {
 
         <nav className="px-3 space-y-1">
 
-          {nav.map(([path, name, Icon]) => (
+          {nav.map(([path, name, Icon]) => {
 
-            <Link
-              key={path}
-              to={path}
-              onClick={() => setMenu(false)}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl ${
-                location.pathname === path
-                  ? 'bg-violet-50 text-brand'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <Icon size={18} />
-              {name}
-            </Link>
+            const isSetup = path === '/app/setup';
 
-          ))}
+            return (
+              <Link
+                key={path}
+                to={locked && !isSetup ? '/app' : path}
+                onClick={(e) => {
+                  if (locked && !isSetup) {
+                    e.preventDefault();
+                  }
+                  setMenu(false);
+                }}
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl ${
+                  locked && !isSetup
+                    ? 'text-slate-300 cursor-not-allowed'
+                    : location.pathname === path
+                      ? 'bg-violet-50 text-brand'
+                      : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+
+                <Icon size={18} />
+
+                {name}
+
+                {locked && !isSetup && (
+                  <LockKeyhole
+                    size={14}
+                    className="ml-auto"
+                  />
+                )}
+
+              </Link>
+            );
+          })}
 
         </nav>
 
@@ -100,10 +136,10 @@ function Shell() {
 
           <button
             onClick={logout}
-            className="w-full flex gap-2 items-center px-4 py-3 text-slate-500 hover:bg-slate-50 rounded-xl"
+            className="w-full flex gap-2 items-center px-4 py-3 text-slate-500"
           >
             <LogOut size={18} />
-            Exit Demo
+            Logout
           </button>
 
         </div>
@@ -111,14 +147,13 @@ function Shell() {
       </aside>
 
       {/* MAIN */}
-      <main className="md:ml-64 flex-1 min-w-0">
+      <main className="md:ml-64 flex-1">
 
         <header className="sticky top-0 z-20 bg-white/85 backdrop-blur border-b px-4 md:px-8 py-4 flex items-center gap-4">
 
           <button
             className="md:hidden"
             onClick={() => setMenu(!menu)}
-            aria-label="Toggle navigation"
           >
             <Menu />
           </button>
@@ -133,63 +168,123 @@ function Shell() {
 
         </header>
 
-        <div className="min-h-[calc(100vh-73px)] p-4 md:p-8">
+        <div className="relative min-h-[calc(100vh-73px)] p-4 md:p-8">
 
-          <Routes>
+          {/* LOCKED BACKGROUND */}
+          <div
+            className={
+              locked
+                ? 'blur-md pointer-events-none select-none opacity-40'
+                : ''
+            }
+          >
 
-            <Route index element={<Dashboard />} />
+            <Routes>
 
-            <Route
-              path="countries"
-              element={<Countries />}
-            />
+              <Route
+                index
+                element={<Dashboard />}
+              />
 
-            <Route
-              path="countries/:id"
-              element={<CountryDetails />}
-            />
+              <Route
+                path="countries"
+                element={<Countries />}
+              />
 
-            <Route
-              path="setup"
-              element={<HiringSetup onComplete={() => {}} />}
-            />
+              <Route
+                path="countries/:id"
+                element={<CountryDetails />}
+              />
 
-            <Route
-              path="calculator"
-              element={<CalculatorPage />}
-            />
+              <Route
+                path="setup"
+                element={
+                  <HiringSetup
+                    onComplete={handleComplete}
+                  />
+                }
+              />
 
-            <Route
-              path="compare"
-              element={<Compare />}
-            />
+              <Route
+                path="calculator"
+                element={<CalculatorPage />}
+              />
 
-            <Route
-              path="ai"
-              element={<AI />}
-            />
+              <Route
+                path="compare"
+                element={<Compare />}
+              />
 
-            <Route
-              path="decision"
-              element={<Decision />}
-            />
+              <Route
+                path="ai"
+                element={<AI />}
+              />
 
-            <Route
-              path="reports"
-              element={<Reports />}
-            />
+              <Route
+                path="decision"
+                element={<Decision />}
+              />
 
-            <Route
-              path="legal-documents"
-              element={<LegalDocuments />}
-            />
+              <Route
+                path="reports"
+                element={<Reports />}
+              />
 
-            <Route
-              path="*"
-              element={<Navigate to="/app" replace />}
-            />
+              <Route
+                path="legal-documents"
+                element={<LegalDocuments />}
+              />
 
-          </Routes>
+            </Routes>
+
+          </div>
+
+          {/* LOCK OVERLAY */}
+          {locked && (
+
+            <div className="absolute inset-0 z-30 bg-slate-950/25 backdrop-blur-[2px] overflow-y-auto">
+
+              <div className="min-h-full p-4 md:p-8 flex items-start justify-center">
+
+                <div className="w-full max-w-5xl">
+
+                  <div className="mb-5 text-center">
+
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white shadow-lg border border-violet-100 text-violet-700 text-sm font-bold">
+
+                      <LockKeyhole size={16} />
+
+                      Workspace locked
+
+                    </div>
+
+                    <h2 className="text-2xl md:text-3xl font-extrabold text-white mt-4 drop-shadow-lg">
+
+                      Complete your hiring scenario to continue
+
+                    </h2>
+
+                    <p className="text-white/90 mt-2 max-w-2xl mx-auto drop-shadow">
+
+                      Enter your hiring details below. These inputs will
+                      become the context for your dashboard, calculator,
+                      country analysis, AI predictions and reports.
+
+                    </p>
+
+                  </div>
+
+                  <HiringSetup
+                    onComplete={handleComplete}
+                  />
+
+                </div>
+
+              </div>
+
+            </div>
+
+          )}
 
         </div>
 
@@ -200,7 +295,9 @@ function Shell() {
 }
 
 export default function App() {
+
   return (
+
     <Routes>
 
       <Route
@@ -218,17 +315,21 @@ export default function App() {
         element={<Register />}
       />
 
-      {/* TEMPORARY PUBLIC DEMO ACCESS */}
       <Route
         path="/app/*"
-        element={<Shell />}
+        element={
+          <Protected>
+            <Shell />
+          </Protected>
+        }
       />
 
       <Route
         path="*"
-        element={<Navigate to="/app" replace />}
+        element={<Navigate to="/" replace />}
       />
 
     </Routes>
+
   );
 }
